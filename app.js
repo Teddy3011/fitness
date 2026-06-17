@@ -43,6 +43,7 @@ function showScreen(id, btn) {
   if (id === 'history')  renderHistory('all');
   if (id === 'body')     renderBody();
   if (id === 'progress') renderCharts();
+  if (id === 'habits')   renderHabits();
 }
 
 // ── Log / Workout ──────────────────────────────────────────────────────────────
@@ -77,6 +78,9 @@ function saveSession() {
   if (!exercises.length) { alert('Add at least one exercise.'); return; }
   sessions.unshift({ id: Date.now(), day, date, note, exercises });
   save('gym_sessions', sessions);
+  // auto-tick workout habit for that date
+  habitLog[habitKey(date, 'workout')] = true;
+  save('gym_habits', habitLog);
   document.getElementById('ex-list').innerHTML = '';
   addExRow();
   document.getElementById('log-note').value = '';
@@ -176,6 +180,12 @@ function saveMeal() {
   if (!items.length) { alert('Add at least one food item.'); return; }
   foodLog.unshift({ id: Date.now(), date, meal, items });
   save('gym_food', foodLog);
+  // auto-tick protein habit if daily protein goal met
+  const totals = getTodayTotals(date);
+  if (totals.protein >= PROTEIN_GOAL) {
+    habitLog[habitKey(date, 'protein')] = true;
+    save('gym_habits', habitLog);
+  }
   document.getElementById('food-list').innerHTML = '';
   addFoodRow();
   renderCalScreen();
@@ -388,3 +398,103 @@ renderQuickFoods();
 updateMetrics();
 renderWeekDots();
 renderCalScreen();
+
+// ── Habits ─────────────────────────────────────────────────────────────────────
+const HABITS = [
+  { id: 'workout',  name: 'Workout',       emoji: '💪', color: 'done-purple' },
+  { id: 'water',    name: 'Water (3L+)',   emoji: '💧', color: 'done-blue'   },
+  { id: 'protein',  name: 'Protein goal',  emoji: '🥩', color: 'done'        },
+  { id: 'sleep',    name: 'Sleep 7-8 hrs', emoji: '😴', color: 'done-amber'  },
+  { id: 'nojunk',   name: 'No junk food',  emoji: '🥗', color: 'done-red'    },
+];
+
+let habitLog = load('gym_habits', {}); // { 'YYYY-MM-DD_habitId': true }
+
+function habitKey(date, id) { return `${date}_${id}`; }
+
+function isHabitDone(date, id) { return !!habitLog[habitKey(date, id)]; }
+
+function toggleHabit(date, id) {
+  const key = habitKey(date, id);
+  if (habitLog[key]) delete habitLog[key];
+  else habitLog[key] = true;
+  save('gym_habits', habitLog);
+  renderHabits();
+}
+
+function getHabitStreak(id) {
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const ds = d.toISOString().split('T')[0];
+    if (isHabitDone(ds, id)) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+    if (streak > 365) break;
+  }
+  return streak;
+}
+
+function renderHabits() {
+  // Today toggles
+  const todayList = document.getElementById('habits-today-list');
+  todayList.innerHTML = HABITS.map(h => {
+    const done = isHabitDone(TODAY, h.id);
+    const streak = getHabitStreak(h.id);
+    return `<div class="habit-toggle-row">
+      <div class="habit-info">
+        <span class="habit-emoji">${h.emoji}</span>
+        <div>
+          <p class="habit-name">${h.name}</p>
+          <p class="habit-streak">${streak > 0 ? `🔥 ${streak} day streak` : 'Start your streak!'}</p>
+        </div>
+      </div>
+      <button class="habit-check ${done ? 'done' : ''}" onclick="toggleHabit('${TODAY}','${h.id}')">
+        ${done ? '✓' : ''}
+      </button>
+    </div>`;
+  }).join('');
+
+  // Year grids
+  const gridsEl = document.getElementById('habits-grids');
+  gridsEl.innerHTML = '';
+
+  HABITS.forEach(h => {
+    // Build 91-day grid (13 weeks)
+    const DAYS = 91;
+    const cells = [];
+    const monthLabels = [];
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - (DAYS - 1));
+
+    for (let i = 0; i < DAYS; i++) {
+      const d = new Date(startDate);
+      d.setDate(startDate.getDate() + i);
+      const ds = d.toISOString().split('T')[0];
+      const isFuture = ds > TODAY;
+      const isToday = ds === TODAY;
+      const done = isHabitDone(ds, h.id);
+      const cls = ['habit-cell', isFuture ? 'future' : done ? h.color : '', isToday ? 'today' : ''].filter(Boolean).join(' ');
+      cells.push(`<div class="${cls}" title="${ds}"></div>`);
+
+      // Month label every 7 cells
+      if (i % 7 === 0) {
+        const mon = d.toLocaleString('default', { month: 'short' });
+        monthLabels.push(`<span class="habit-month-label">${mon}</span>`);
+      }
+    }
+
+    const streak = getHabitStreak(h.id);
+    const totalDone = Object.keys(habitLog).filter(k => k.endsWith('_' + h.id)).length;
+
+    const card = document.createElement('div');
+    card.className = 'habit-grid-card';
+    card.innerHTML = `
+      <div class="habit-grid-header">
+        <span class="habit-grid-title">${h.emoji} ${h.name}</span>
+        <span class="habit-grid-streak">${streak}🔥 &nbsp; ${totalDone} total</span>
+      </div>
+      <div class="habit-month-labels">${monthLabels.join('')}</div>
+      <div class="habit-grid">${cells.join('')}</div>`;
+    gridsEl.appendChild(card);
+  });
+}
