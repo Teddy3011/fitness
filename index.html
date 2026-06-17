@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gym Tracker">
+  <link rel="apple-touch-icon" href="icon.png">
+  <title>Gym Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>Gym Tracker</h1>
+      <span class="header-sub">Ratandeep · 82kg · 5'10"</span>
+    </header>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-screen="log" onclick="showScreen('log',this)">
+        <span class="nav-icon">💪</span><span>Log</span>
+      </button>
+      <button class="nav-btn" data-screen="calories" onclick="showScreen('calories',this)">
+        <span class="nav-icon">🍎</span><span>Calories</span>
+      </button>
+      <button class="nav-btn" data-screen="history" onclick="showScreen('history',this)">
+        <span class="nav-icon">📋</span><span>History</span>
+      </button>
+      <button class="nav-btn" data-screen="body" onclick="showScreen('body',this)">
+        <span class="nav-icon">⚖️</span><span>Body</span>
+      </button>
+      <button class="nav-btn" data-screen="progress" onclick="showScreen('progress',this)">
+        <span class="nav-icon">📈</span><span>Progress</span>
+      </button>
+    </nav>
+
+    <main class="main">
+
+      <!-- LOG SCREEN -->
+      <div class="screen active" id="screen-log">
+        <div class="metric-grid">
+          <div class="metric-card">
+            <p class="metric-label">This week</p>
+            <p class="metric-val" id="m-week">0</p>
+            <p class="metric-sub">sessions</p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-label">Total</p>
+            <p class="metric-val" id="m-total">0</p>
+            <p class="metric-sub">all time</p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-label">Streak</p>
+            <p class="metric-val" id="m-streak">0</p>
+            <p class="metric-sub">days</p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-label">Best vol</p>
+            <p class="metric-val" id="m-best">—</p>
+            <p class="metric-sub">kg</p>
+          </div>
+        </div>
+
+        <div class="week-card card">
+          <p class="card-title">This week — target: 4 sessions</p>
+          <div class="week-dots" id="week-dots"></div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar" id="week-bar" style="width:0%;background:var(--purple)"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="card-title">Log workout</p>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Day type</label>
+              <select id="log-day">
+                <option>Push (chest · shoulders · triceps)</option>
+                <option>Pull (back · biceps · rear delts)</option>
+                <option>Legs (quads · hamstrings · calves)</option>
+                <option>Upper (hypertrophy)</option>
+                <option>Custom</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="log-date">
+            </div>
+          </div>
+          <p class="section-label">Exercises</p>
+          <div class="ex-header">
+            <span>Exercise</span><span>Sets</span><span>Reps</span><span>kg</span><span></span>
+          </div>
+          <div id="ex-list"></div>
+          <button class="btn btn-outline full-width" onclick="addExRow()">+ Add exercise</button>
+          <div class="form-group" style="margin-top:12px">
+            <label>Notes (optional)</label>
+            <input type="text" id="log-note" placeholder="e.g. felt strong today, PR bench">
+          </div>
+          <button class="btn btn-primary full-width" onclick="saveSession()">Save session</button>
+        </div>
+      </div>
+
+      <!-- CALORIES SCREEN -->
+      <div class="screen" id="screen-calories">
+        <div class="metric-grid-3" id="cal-summary-cards"></div>
+
+        <div class="card">
+          <p class="card-title">Today's macros</p>
+          <div id="macro-bars"></div>
+        </div>
+
+        <div class="card">
+          <p class="card-title">Log food</p>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="cal-date">
+            </div>
+            <div class="form-group">
+              <label>Meal</label>
+              <select id="cal-meal">
+                <option>Meal 1 (Lunch)</option>
+                <option>Meal 2 (Dinner)</option>
+                <option>Snack</option>
+              </select>
+            </div>
+          </div>
+          <div class="food-header">
+            <span>Food</span><span>g</span><span>kcal</span><span>P(g)</span><span>C(g)</span><span></span>
+          </div>
+          <div id="food-list"></div>
+          <button class="btn btn-outline full-width" onclick="addFoodRow()">+ Add item</button>
+          <button class="btn btn-green full-width" style="margin-top:10px" onclick="saveMeal()">Save meal</button>
+        </div>
+
+        <div class="card">
+          <p class="card-title">Quick add — Indian foods</p>
+          <div class="quick-foods" id="quick-foods"></div>
+        </div>
+
+        <div class="card">
+          <p class="card-title">Today's food log</p>
+          <div id="today-food-log"></div>
+        </div>
+      </div>
+
+      <!-- HISTORY SCREEN -->
+      <div class="screen" id="screen-history">
+        <div class="tab-sub">
+          <button class="tab-sub-btn active" onclick="filterHistory('all',this)">All</button>
+          <button class="tab-sub-btn" onclick="filterHistory('Push',this)">Push</button>
+          <button class="tab-sub-btn" onclick="filterHistory('Pull',this)">Pull</button>
+          <button class="tab-sub-btn" onclick="filterHistory('Legs',this)">Legs</button>
+          <button class="tab-sub-btn" onclick="filterHistory('Upper',this)">Upper</button>
+        </div>
+        <div id="history-list"><div class="empty">No sessions logged yet</div></div>
+      </div>
+
+      <!-- BODY SCREEN -->
+      <div class="screen" id="screen-body">
+        <div class="card">
+          <p class="card-title">Log body stats</p>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="body-date">
+            </div>
+            <div class="form-group">
+              <label>Weight (kg)</label>
+              <input type="number" id="body-weight" placeholder="82" step="0.1">
+            </div>
+            <div class="form-group">
+              <label>Body fat %</label>
+              <input type="number" id="body-bf" placeholder="optional" step="0.1">
+            </div>
+          </div>
+          <button class="btn btn-primary full-width" onclick="saveBody()">Save</button>
+        </div>
+        <div class="card">
+          <p class="card-title">Weight history</p>
+          <div id="body-list"><div class="empty">No entries yet</div></div>
+        </div>
+      </div>
+
+      <!-- PROGRESS SCREEN -->
+      <div class="screen" id="screen-progress">
+        <div class="card">
+          <p class="card-title">Weight over time (kg)</p>
+          <div class="chart-wrap"><canvas id="weight-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Calories over time</p>
+          <div class="chart-wrap"><canvas id="cal-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Sessions per week</p>
+          <div class="chart-wrap"><canvas id="session-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Personal records</p>
+          <div id="pr-list"><div class="empty">Log exercises to see PRs</div></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
