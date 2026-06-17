@@ -34,6 +34,9 @@
       <button class="nav-btn" data-screen="progress" onclick="showScreen('progress',this)">
         <span class="nav-icon">📈</span><span>Progress</span>
       </button>
+      <button class="nav-btn" data-screen="habits" onclick="showScreen('habits',this)">
+        <span class="nav-icon">🔥</span><span>Habits</span>
+      </button>
     </nav>
 
     <main class="main">
@@ -203,6 +206,15 @@
           <p class="card-title">Personal records</p>
           <div id="pr-list"><div class="empty">Log exercises to see PRs</div></div>
         </div>
+      </div>
+
+      <!-- HABITS SCREEN -->
+      <div class="screen" id="screen-habits">
+        <div class="habits-today card">
+          <p class="card-title">Today's habits</p>
+          <div id="habits-today-list"></div>
+        </div>
+        <div id="habits-grids"></div>
       </div>
 
     </main>
